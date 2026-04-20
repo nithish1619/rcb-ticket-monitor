@@ -1,0 +1,39 @@
+name: RCB Ticket Monitor
+
+on:
+  # Runs every 5 minutes
+  schedule:
+    - cron: '*/5 * * * *'
+  
+  # Allows you to manually trigger from GitHub
+  workflow_dispatch:
+
+jobs:
+  check-tickets:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4
+
+      - name: Download previous hash
+        continue-on-error: true
+        uses: actions/cache@v4
+        with:
+          path: rcb_last_hash.json
+          key: rcb-hash-${{ github.run_id }}
+          restore-keys: |
+            rcb-hash-
+
+      - name: Run ticket checker
+        env:
+          EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
+        run: python rcb_checker.py
